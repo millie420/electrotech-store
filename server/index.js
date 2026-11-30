@@ -11,7 +11,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-const PORT = 5000;
+const PORT = process.env.PORT || 5000;
 const CALLBACK_URL = process.env.MPESA_CALLBACK_URL;
 
 app.get("/", (req, res) => {
@@ -104,6 +104,34 @@ app.post("/api/mpesa/stkpush", async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
+// Receive payment results from Safaricom
+app.post("/api/mpesa/callback", (req, res) => {
+  const callback = req.body?.Body?.stkCallback;
+
+  if (!callback) {
+    console.log("Invalid M-Pesa callback received");
+
+    return res.status(400).json({
+      message: "Invalid callback data",
+    });
+  }
+
+  console.log("M-Pesa callback received:");
+  console.log("Checkout ID:", callback.CheckoutRequestID);
+  console.log("Result Code:", callback.ResultCode);
+  console.log("Result Description:", callback.ResultDesc);
+
+  if (Number(callback.ResultCode) === 0) {
+    console.log("Payment successful");
+  } else {
+    console.log("Payment failed or cancelled");
+  }
+
+  res.json({
+    ResultCode: 0,
+    ResultDesc: "Callback received successfully",
+  });
+});
+app.listen(PORT, "0.0.0.0", () => {
   console.log(`Server is running on port ${PORT}`);
 });
